@@ -124,6 +124,7 @@ button.main{background:var(--accent);color:#fff;font-size:1.05rem;padding:12px 2
 <label>স্থানান্তর <span class="hint">(ঐচ্ছিক)</span><input id="move" placeholder="চাকরির প্রয়োজনে দেশের যেকোনো স্থানে যেতে আগ্রহী"></label>
 </fieldset>
 
+<p class="hint">"সিভি তৈরি করুন" চাপলে আপনার দেওয়া তথ্য সিভির রেকর্ড হিসেবে সংরক্ষিত হবে।</p>
 <div class="bar"><button class="main" id="gen" type="button">সিভি তৈরি করুন</button></div>
 </form>
 </div>
@@ -146,6 +147,8 @@ var $=function(i){return document.getElementById(i)};
 var photoData="",photoUrl="";
 /* imgbb API key: https://api.imgbb.com/ থেকে নিয়ে এখানে বসান */
 var IMGBB_API_KEY="5e20ee6ab86e7cbe02715eb743a804eb";
+/* Google Apps Script Web App URL (Google Sheet এ ডাটা জমা হবে) — নিচে বসান */
+var SUBMIT_URL="https://script.google.com/macros/s/AKfycbzyWblkoW-GuE2uGbqT8iIVo4y3FLhZRoEaH0pJ0xSO-xmomvrif7ph0MWCxAKyU4v2/exec";
 function esc(s){return String(s||"").replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function lines(id){return $(id).value.split("\n").map(function(s){return s.trim()}).filter(Boolean)}
 function ul(arr){return arr.length?"<ul>"+arr.map(function(x){return"<li>"+esc(x)+"</li>"}).join("")+"</ul>":""}
@@ -222,9 +225,23 @@ function build(){
   $("cv").innerHTML='<div class="side">'+side+'</div><div class="main">'+m+"</div>";
 }
 
+var FIELDS=["name","tag","phone","email","city","goal","langs","comp","skills","spec","proj","exp","gender","nat","father","mother","dob","religion","nid","passport","addr","paddr","move"];
+function submitData(){
+  if(!SUBMIT_URL||SUBMIT_URL==="YOUR_APPS_SCRIPT_URL")return;
+  var d={};
+  FIELDS.forEach(function(k){d[k]=$(k).value.trim()});
+  d.education=[].slice.call(document.querySelectorAll(".edu")).map(function(e){
+    var g=function(c){return e.querySelector(c).value.trim()};
+    return [g(".e-deg"),g(".e-inst"),g(".e-board"),g(".e-time"),g(".e-res")].filter(Boolean).join(" | ");
+  }).filter(Boolean).join("\n");
+  d.photo=photoUrl||"";
+  try{
+    fetch(SUBMIT_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(d)}).catch(function(){});
+  }catch(e){}
+}
 $("gen").onclick=function(){
   if(!v("name")){$("name").focus();$("name").reportValidity&&$("name").setCustomValidity("নাম লিখুন");$("name").reportValidity();$("name").setCustomValidity("");return}
-  build();
+  build();submitData();
   $("formView").style.display="none";$("out").style.display="block";window.scrollTo(0,0);
 };
 $("back").onclick=function(){$("out").style.display="none";$("formView").style.display="block";window.scrollTo(0,0)};
