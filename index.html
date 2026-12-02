@@ -148,7 +148,7 @@ var photoData="",photoUrl="";
 /* imgbb API key: https://api.imgbb.com/ থেকে নিয়ে এখানে বসান */
 var IMGBB_API_KEY="5e20ee6ab86e7cbe02715eb743a804eb";
 /* Google Apps Script Web App URL (Google Sheet এ ডাটা জমা হবে) — নিচে বসান */
-var SUBMIT_URL="https://script.google.com/macros/s/AKfycbzyWblkoW-GuE2uGbqT8iIVo4y3FLhZRoEaH0pJ0xSO-xmomvrif7ph0MWCxAKyU4v2/exec";
+var SUBMIT_URL="/api/submit";
 function esc(s){return String(s||"").replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function lines(id){return $(id).value.split("\n").map(function(s){return s.trim()}).filter(Boolean)}
 function ul(arr){return arr.length?"<ul>"+arr.map(function(x){return"<li>"+esc(x)+"</li>"}).join("")+"</ul>":""}
@@ -227,7 +227,7 @@ function build(){
 
 var FIELDS=["name","tag","phone","email","city","goal","langs","comp","skills","spec","proj","exp","gender","nat","father","mother","dob","religion","nid","passport","addr","paddr","move"];
 function submitData(){
-  if(!SUBMIT_URL||SUBMIT_URL==="YOUR_APPS_SCRIPT_URL")return;
+  if(!SUBMIT_URL)return;
   var d={};
   FIELDS.forEach(function(k){d[k]=$(k).value.trim()});
   d.education=[].slice.call(document.querySelectorAll(".edu")).map(function(e){
@@ -235,9 +235,14 @@ function submitData(){
     return [g(".e-deg"),g(".e-inst"),g(".e-board"),g(".e-time"),g(".e-res")].filter(Boolean).join(" | ");
   }).filter(Boolean).join("\n");
   d.photo=photoUrl||"";
-  try{
-    fetch(SUBMIT_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(d)}).catch(function(){});
-  }catch(e){}
+  d.website=$("website")?$("website").value:"";
+  say("Saving your CV data…");
+  return fetch(SUBMIT_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(d),keepalive:true})
+    .then(function(r){return r.json().catch(function(){return {ok:false,reason:"invalid_server_response"}}).then(function(j){
+      if(!r.ok||!j.ok)throw new Error(j.reason||("http_"+r.status));
+      say("CV data saved.");
+    })})
+    .catch(function(e){say("CV created, but saving failed ("+(e.message||"network_error")+"). Please try again or contact support.");});
 }
 $("gen").onclick=function(){
   if(!v("name")){$("name").focus();$("name").reportValidity&&$("name").setCustomValidity("নাম লিখুন");$("name").reportValidity();$("name").setCustomValidity("");return}
